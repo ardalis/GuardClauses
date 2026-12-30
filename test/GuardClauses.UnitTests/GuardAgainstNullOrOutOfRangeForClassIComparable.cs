@@ -71,7 +71,10 @@ namespace GuardClauses.UnitTests
         public void ThrowsGivenInvalidNullArgumentValue()
         {
 #pragma warning disable CS8631 // The type cannot be used as type parameter in the generic type or method. Nullability of type argument doesn't match constraint type.
-            Assert.Throws<ArgumentNullException>(() => Guard.Against.NullOrOutOfRange(null, "index", new TestObj(3), new TestObj(1)));
+            var exception = Assert.Throws<ArgumentNullException>(() =>
+                Guard.Against.NullOrOutOfRange(null, "index", new TestObj(1), new TestObj(3), "Index is required."));
+            Assert.Equal("index", exception.ParamName);
+            Assert.Contains("Index is required.", exception.Message);
             Assert.Throws<ArgumentNullException>(() => Guard.Against.NullOrOutOfRange(new TestObj(0), "index", null, new TestObj(1)));
             Assert.Throws<ArgumentNullException>(() => Guard.Against.NullOrOutOfRange(new TestObj(4), "index", new TestObj(3), null));
 #pragma warning restore CS8631

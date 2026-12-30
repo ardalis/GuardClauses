@@ -159,7 +159,7 @@ public static partial class GuardClauseExtensions
          [CallerArgumentExpression("input")] string? parameterName = null,
          string? message = null, Func<Exception>? exceptionCreator = null)
     {
-        guardClause.Null(input, nameof(input), exceptionCreator: exceptionCreator);
+        guardClause.Null(input, parameterName, message, exceptionCreator);
         return OutOfSQLDateRange(guardClause, input.Value, parameterName, message, exceptionCreator);
     }
 
@@ -233,7 +233,7 @@ public static partial class GuardClauseExtensions
         [NotNull][ValidatedNotNull] T rangeTo,
         string? message = null, Func<Exception>? exceptionCreator = null) where T : IComparable<T>
     {
-        guardClause.Null(input, nameof(input),exceptionCreator: exceptionCreator);
+        guardClause.Null(input, parameterName, message, exceptionCreator);
         return NullOrOutOfRangeInternal(guardClause, input, parameterName, rangeFrom, rangeTo, message, exceptionCreator);
     }
 
@@ -260,7 +260,7 @@ public static partial class GuardClauseExtensions
         [NotNull][ValidatedNotNull] T rangeTo,
         string? message = null, Func<Exception>? exceptionCreator = null) where T : struct, IComparable<T>
     {
-        guardClause.Null(input, nameof(input), exceptionCreator: exceptionCreator);
+        guardClause.Null(input, parameterName, message, exceptionCreator);
         return NullOrOutOfRangeInternal<T>(guardClause, input.Value, parameterName, rangeFrom, rangeTo, message, exceptionCreator);
     }
 
