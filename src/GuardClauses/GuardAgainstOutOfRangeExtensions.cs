@@ -56,7 +56,7 @@ public static partial class GuardClauseExtensions
         string? message = null,
         Func<Exception>? exceptionCreator = null) where T : struct, Enum
     {
-        if (!Enum.IsDefined(typeof(T), input))
+        if (!IsValidEnumValue<T>(input))
         {
             var exception = exceptionCreator?.Invoke();
             if (string.IsNullOrEmpty(message))
@@ -87,17 +87,84 @@ public static partial class GuardClauseExtensions
         string? message = null,
         Func<Exception>? exceptionCreator = null) where T : struct, Enum
     {
-        if (!Enum.IsDefined(typeof(T), input))
+        if (!IsValidEnumValue<T>(input))
         {
             var exception = exceptionCreator?.Invoke();
             if (string.IsNullOrEmpty(message))
             {
-                throw exception ?? new InvalidEnumArgumentException(parameterName, Convert.ToInt32(input), typeof(T));
+                throw exception ?? CreateInvalidEnumArgumentException<T>(parameterName, input);
             }
             throw exception ?? new InvalidEnumArgumentException(message);
         }
 
         return input;
+    }
+
+    private static bool IsValidEnumValue<T>(object input) where T : struct, Enum
+    {
+        if (Enum.IsDefined(typeof(T), input))
+        {
+            return true;
+        }
+
+        // Enum.IsDefined returns false for combinations of [Flags] values that
+        // are not themselves named members, even though such combinations are
+        // valid values of a flags enum. Accept a combination when every set
+        // bit belongs to a defined flag; undefined bits remain out of range.
+        if (!typeof(T).IsDefined(typeof(FlagsAttribute), inherit: false))
+        {
+            return false;
+        }
+
+        ulong value = ToUInt64Bits<T>(input);
+        if (value == 0)
+        {
+            // Zero is only valid when it is a defined member (handled above).
+            return false;
+        }
+
+        ulong definedBits = 0;
+        foreach (var definedValue in Enum.GetValues(typeof(T)))
+        {
+            definedBits |= ToUInt64Bits<T>(definedValue);
+        }
+
+        return (value & ~definedBits) == 0;
+    }
+
+    private static ulong ToUInt64Bits<T>(object input) where T : struct, Enum
+    {
+        switch (Type.GetTypeCode(Enum.GetUnderlyingType(typeof(T))))
+        {
+            case TypeCode.SByte:
+            case TypeCode.Int16:
+            case TypeCode.Int32:
+            case TypeCode.Int64:
+                return unchecked((ulong)Convert.ToInt64(input));
+            default:
+                // The int overload can pass a negative value for an enum with
+                // an unsigned underlying type; preserve its bits instead of
+                // overflowing in Convert.ToUInt64.
+                return input is int intInput
+                    ? unchecked((ulong)(long)intInput)
+                    : Convert.ToUInt64(input);
+        }
+    }
+
+    private static InvalidEnumArgumentException CreateInvalidEnumArgumentException<T>(string? parameterName, T input)
+        where T : struct, Enum
+    {
+        try
+        {
+            return new InvalidEnumArgumentException(parameterName, Convert.ToInt32(input), typeof(T));
+        }
+        catch (OverflowException)
+        {
+            // The value does not fit in the int that
+            // InvalidEnumArgumentException accepts (e.g. a long-backed enum).
+            return new InvalidEnumArgumentException(
+                $"The value of argument '{parameterName}' ({input}) is invalid for Enum type '{typeof(T).Name}'.");
+        }
     }
 
     /// <summary>

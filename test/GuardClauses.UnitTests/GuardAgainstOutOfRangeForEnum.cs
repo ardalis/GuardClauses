@@ -164,6 +164,68 @@ public class GuardAgainstOutOfRangeForEnum
         Assert.NotNull(exception);
         Assert.Equal(expectedParamName, exception.ParamName);
     }
+    [Theory]
+    [InlineData(TestFlagsEnum.Read | TestFlagsEnum.Write)]
+    [InlineData(TestFlagsEnum.Read | TestFlagsEnum.Execute)]
+    [InlineData(TestFlagsEnum.Read | TestFlagsEnum.Write | TestFlagsEnum.Execute)]
+    public void DoesNothingGivenValidFlagsCombination(TestFlagsEnum enumValue)
+    {
+        var actual = Guard.Against.EnumOutOfRange(enumValue, nameof(enumValue));
+
+        Assert.Equal(enumValue, actual);
+    }
+
+    [Theory]
+    [InlineData(3)] // Read | Write
+    [InlineData(5)] // Read | Execute
+    [InlineData(7)] // Read | Write | Execute
+    public void DoesNothingGivenValidFlagsCombinationAsInt(int enumValue)
+    {
+        var actual = Guard.Against.EnumOutOfRange<TestFlagsEnum>(enumValue, nameof(enumValue));
+
+        Assert.Equal(enumValue, actual);
+    }
+
+    [Theory]
+    [InlineData((TestFlagsEnum)8)]
+    [InlineData(TestFlagsEnum.Read | (TestFlagsEnum)8)]
+    [InlineData((TestFlagsEnum)(-1))]
+    public void ThrowsGivenFlagsCombinationWithUndefinedBit(TestFlagsEnum enumValue)
+    {
+        var exception = Assert.Throws<InvalidEnumArgumentException>(() =>
+            Guard.Against.EnumOutOfRange(enumValue, nameof(enumValue)));
+        Assert.Equal(nameof(enumValue), exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(8)]
+    [InlineData(9)] // Read | undefined bit
+    [InlineData(-1)]
+    public void ThrowsGivenFlagsCombinationWithUndefinedBitAsInt(int enumValue)
+    {
+        var exception = Assert.Throws<InvalidEnumArgumentException>(() =>
+            Guard.Against.EnumOutOfRange<TestFlagsEnum>(enumValue, nameof(enumValue)));
+        Assert.Equal(nameof(enumValue), exception.ParamName);
+    }
+
+    [Fact]
+    public void DoesNothingGivenValidLongFlagsCombination()
+    {
+        var enumValue = TestLongFlagsEnum.Low | TestLongFlagsEnum.High;
+
+        var actual = Guard.Against.EnumOutOfRange(enumValue, nameof(enumValue));
+
+        Assert.Equal(enumValue, actual);
+    }
+
+    [Fact]
+    public void ThrowsGivenLongFlagsCombinationWithUndefinedBit()
+    {
+        var enumValue = TestLongFlagsEnum.Low | (TestLongFlagsEnum)(1L << 41);
+
+        Assert.Throws<InvalidEnumArgumentException>(() =>
+            Guard.Against.EnumOutOfRange(enumValue, nameof(enumValue)));
+    }
 }
 
 
@@ -175,4 +237,21 @@ public enum TestEnum
     Budgie = 3,
     Penguin = 4,
     Frog = 5
+}
+
+[Flags]
+public enum TestFlagsEnum
+{
+    None = 0,
+    Read = 1,
+    Write = 2,
+    Execute = 4
+}
+
+[Flags]
+public enum TestLongFlagsEnum : long
+{
+    None = 0,
+    Low = 1,
+    High = 1L << 40
 }
