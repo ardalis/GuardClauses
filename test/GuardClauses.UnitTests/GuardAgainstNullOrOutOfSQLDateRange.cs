@@ -99,7 +99,11 @@ namespace GuardClauses.UnitTests
         [Fact]
         public void ThrowsGivenInvalidNullArgumentValue()
         {
-            Assert.Throws<ArgumentNullException>(() => Guard.Against.NullOrOutOfSQLDateRange(null, "index"));
+            DateTime? startDate = null;
+            var exception = Assert.Throws<ArgumentNullException>(() =>
+                Guard.Against.NullOrOutOfSQLDateRange(startDate, message: "Start date is required."));
+            Assert.Equal(nameof(startDate), exception.ParamName);
+            Assert.Contains("Start date is required.", exception.Message);
         }
 
         [Fact]

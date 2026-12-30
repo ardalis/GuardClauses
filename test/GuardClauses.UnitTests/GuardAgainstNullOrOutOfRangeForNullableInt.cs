@@ -58,7 +58,10 @@ namespace GuardClauses.UnitTests
         [Fact]
         public void ThrowsGivenInvalidNullArgumentValue()
         {
-            Assert.Throws<ArgumentNullException>(() => Guard.Against.NullOrOutOfRange(null, "index", -10, 10));
+            var exception = Assert.Throws<ArgumentNullException>(() =>
+                Guard.Against.NullOrOutOfRange(null, "index", -10, 10, "Index is required."));
+            Assert.Equal("index", exception.ParamName);
+            Assert.Contains("Index is required.", exception.Message);
         }
 
         [Fact]
